@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Examen III</title>
+  <style>
+    *{margin:0;padding:0;box-sizing:border-box;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none;-moz-user-select:none;-ms-user-select:none;pointer-events:auto;}
+    body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:linear-gradient(135deg,#667eea 0%,#764ba2 100%);min-height:100vh;display:flex;justify-content:center;align-items:center;padding:20px;position:relative;overflow:hidden;}
+    body::before{content:attr(data-student);position:fixed;top:50%;left:50%;transform:translate(-50%,-50%) rotate(-45deg);font-size:80px;font-weight:bold;color:rgba(0,0,0,0.05);pointer-events:none;z-index:0;white-space:nowrap;text-transform:uppercase;letter-spacing:20px;}
+    .container{background:#fff;border-radius:12px;box-shadow:0 20px 60px rgba(0,0,0,0.3);max-width:900px;width:100%;padding:40px;position:relative;z-index:1;}
+    .formulario-seccion{display:none;} .formulario-seccion.activo{display:block;}
+    .examen-seccion{display:none;} .examen-seccion.activo{display:block;}
+    h1{text-align:center;color:#333;margin-bottom:10px;font-size:26px;}
+    .subtitulo{text-align:center;color:#666;margin-bottom:26px;font-size:14px;}
+    .formulario-grupo{margin-bottom:18px;}
+    label{display:block;margin-bottom:8px;color:#555;font-weight:600;font-size:14px;}
+    input[type="text"]{width:100%;padding:12px;border:2px solid #ddd;border-radius:6px;font-size:14px;transition:border-color .3s;user-select:text;-webkit-user-select:text;}
+    input[type="text"]:focus{outline:none;border-color:#667eea;}
+    .botones{display:flex;gap:10px;margin-top:24px;justify-content:center;flex-wrap:wrap;}
+    button{padding:12px 30px;border:none;border-radius:6px;font-size:14px;font-weight:600;cursor:pointer;transition:all .3s;}
+    .btn-buscar{background:#667eea;color:#fff;}
+    .btn-buscar:hover{background:#5568d3;transform:translateY(-2px);box-shadow:0 5px 15px rgba(102,126,234,.4);}
+    .btn-volver{background:#f0f0f0;color:#333;} .btn-volver:hover{background:#e0e0e0;}
+    .error{background:#fed7d7;color:#c53030;padding:12px;border-radius:6px;margin-top:12px;border-left:4px solid #c53030;}
+    .examen-contenido{font-size:13px;line-height:1.6;color:#333;white-space:pre-wrap;word-wrap:break-word;font-family:'Courier New',monospace;background:#f9f9f9;padding:20px;border-radius:6px;max-height:620px;overflow-y:auto;}
+    .estudiante-info{background:#f0f7ff;padding:15px;border-radius:6px;margin-bottom:18px;border-left:4px solid #667eea;}
+    .estudiante-info p{margin:5px 0;font-size:14px;}
+    .proteccion-captura{position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:-1;background:linear-gradient(45deg,transparent 25%,rgba(255,0,0,.02) 25%,rgba(255,0,0,.02) 50%,transparent 50%,transparent 75%,rgba(255,0,0,.02) 75%);background-size:50px 50px;}
+    @media print{body{background:#fff;} .container{box-shadow:none;padding:18px;} .botones{display:none;} .examen-contenido{max-height:none;overflow:visible;background:#fff;} body::before{display:none;}}
+  </style>
+</head>
+<body>
+  <div class="proteccion-captura"></div>
+
+  <div class="container">
+    <div class="formulario-seccion activo">
+      <h1>Universidad Politécnica Internacional</h1>
+      <p class="subtitulo">Ing. Jeffry Carballo Vargas, Mag.</p>
+      <p class="subtitulo">Ingrese su número de identificación para obtener su examen personalizado</p>
+
+      <div class="formulario-grupo">
+        <label for="cedula">Número de Identificación:</label>
+        <input type="text" id="cedula" placeholder="Ej: 123456789" autofocus />
+      </div>
+
+      <div id="error-mensaje"></div>
+
+      <div class="botones">
+        <button class="btn-buscar" onclick="buscarExamen()">Obtener Examen</button>
+      </div>
+    </div>
+
+    <div class="examen-seccion">
+      <div class="estudiante-info">
+        <p><strong>Estudiante:</strong> <span id="nombre-estudiante"></span></p>
+        <p><strong>Identificación:</strong> <span id="cedula-estudiante"></span></p>
+      </div>
+
+      <div class="examen-contenido" id="contenido-examen"></div>
+
+      <div class="botones">
+        <button class="btn-volver" onclick="volverAlInicio()">Volver</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Protecciones (mismo estilo del anterior)
+    document.addEventListener('keydown', function(e){
+      if (e.key === 'PrintScreen' || e.keyCode === 44){
+        e.preventDefault(); e.stopPropagation();
+        mostrarAlertaSeguridad('⚠️ Las capturas de pantalla están deshabilitadas');
+        return false;
+      }
+    });
+
+    document.addEventListener('contextmenu', function(e){ e.preventDefault(); e.stopPropagation(); return false; }, true);
+
+    document.addEventListener('keydown', function(e){
+      const k = (e.key || '').toLowerCase();
+      if ((e.ctrlKey || e.metaKey) && ['c','x','v','s','p','u'].includes(k)) { e.preventDefault(); return false; }
+      if (e.key === 'F12') { e.preventDefault(); return false; }
+      if ((e.ctrlKey || e.metaKey) && e.shiftKey && ['i','c','j','k'].includes(k)) { e.preventDefault(); return false; }
+      if (e.metaKey && e.altKey && ['i','u'].includes(k)) { e.preventDefault(); return false; }
+    }, true);
+
+    document.addEventListener('selectstart', function(e){
+      if (e.target.closest('.examen-contenido, .estudiante-info, h1, .subtitulo')){
+        e.preventDefault(); return false;
+      }
+    }, true);
+
+    document.addEventListener('copy', function(e){ e.preventDefault(); return false; }, true);
+    document.addEventListener('cut', function(e){ e.preventDefault(); return false; }, true);
+    document.addEventListener('dragstart', function(e){ e.preventDefault(); return false; }, true);
+
+    let devtoolsOpen = false;
+    setInterval(function(){
+      const threshold = 160;
+      if (window.outerWidth - window.innerWidth > threshold || window.outerHeight - window.innerHeight > threshold){
+        if (!devtoolsOpen){
+          devtoolsOpen = true;
+          console.clear();
+          mostrarAlertaSeguridad('⚠️ Las herramientas de desarrollador están deshabilitadas');
+        }
+      } else {
+        devtoolsOpen = false;
+      }
+    }, 500);
+
+    console.log = function(){};
+    console.warn = function(){};
+    console.error = function(){};
+    console.table = function(){};
+
+    function mostrarAlertaSeguridad(mensaje){
+      const alerta = document.createElement('div');
+      alerta.textContent = mensaje;
+      alerta.style.cssText = `
+        position:fixed;top:20px;right:20px;background:#f56565;color:#fff;
+        padding:15px 20px;border-radius:8px;z-index:10000;font-weight:bold;
+        box-shadow:0 4px 12px rgba(0,0,0,0.2);animation:slideIn .3s ease-out;
+      `;
+      document.body.appendChild(alerta);
+      setTimeout(()=>alerta.remove(), 3000);
+    }
+
+    const ESTUDIANTES = [["118880613","BANEGA TORRES YANITZIA LOREANA"],
+      ["119820522","CARMONA CASTRO YEIKEL ADRIAN"],
+      ["119010099","CARRANZA SOTELA ISMAEL FELIPE"],
+      ["208630565","ESPINOZA BONILLA DANIEL"],
+      ["155836380600","FLORES JARQUIN OSWAL STIVEN"],
+      ["115020705","HERNANDEZ MESEN YEUDIN ELIECER"],
+      ["115950958","LEAL ROJAS ADRIAN ALCIDES"],
+      ["208380176","LOPEZ CRUZ ANDREY JAVIER"],
+      ["C02519635","MACIS . ISRAEL JOSE"],
+      ["155841479220","MOLINA CRUZ LEONARDO FABIO"],
+      ["118620981","MONTANARO ZUÑIGA ANDRES"],
+      ["208080035","MORENO ZARATE EMILIO ANTONIO"],
+      ["206290909","RODRIGUEZ ARIAS MELISSA"],
+      ["01092031012","ROSTRAN CASTELLON BENITA DE LOS"],
+      ["401980506","SALAZAR RAMIREZ JOSE EDUARDO"],
+      ["402470617","SANCHEZ MEJIAS JOSHUA ALEJANDRO"],
+      ["208580519","SOLANO JIMENEZ ALLISON FIORELLA"],
+      ["116450144","SOLANO ROJAS EMMANUEL JESUS"]];
+    const THEMES = [{"tema": "Librería", "tienda": "Lectura Viva", "objeto": "libros", "unidad": "libros", "archivo": "libreria.py", "proyecto": "appLibreria_NombreApellidos", "clase": "Libros", "contenedor": "TiendaLibreria", "m1": "calcular_costo_libros", "m2": "calcular_descuento", "m3": "calcular_total_pagar"}, {"tema": "Farmacia", "tienda": "SaludTotal", "objeto": "medicamentos", "unidad": "medicamentos", "archivo": "farmacia.py", "proyecto": "appFarmacia_NombreApellidos", "clase": "Medicamentos", "contenedor": "TiendaFarmacia", "m1": "calcular_costo_medicamentos", "m2": "calcular_descuento", "m3": "calcular_total_pagar"}, {"tema": "Cafetería", "tienda": "Café Central", "objeto": "bebidas", "unidad": "bebidas", "archivo": "cafeteria.py", "proyecto": "appCafeteria_NombreApellidos", "clase": "Bebidas", "contenedor": "TiendaCafeteria", "m1": "calcular_costo_bebidas", "m2": "calcular_descuento", "m3": "calcular_total_pagar"}, {"tema": "Ferretería", "tienda": "FerroHogar", "objeto": "herramientas", "unidad": "artículos", "archivo": "ferreteria.py", "proyecto": "appFerreteria_NombreApellidos", "clase": "Herramientas", "contenedor": "TiendaFerreteria", "m1": "calcular_costo_articulos", "m2": "calcular_descuento", "m3": "calcular_total_pagar"}, {"tema": "Mascotas", "tienda": "MundoPet", "objeto": "productos para mascotas", "unidad": "productos", "archivo": "mascotas.py", "proyecto": "appMascotas_NombreApellidos", "clase": "Mascotas", "contenedor": "TiendaMascotas", "m1": "calcular_costo_productos", "m2": "calcular_descuento", "m3": "calcular_total_pagar"}, {"tema": "Electrónica", "tienda": "TecnoPlus", "objeto": "accesorios electrónicos", "unidad": "artículos", "archivo": "electronica.py", "proyecto": "appElectronica_NombreApellidos", "clase": "Electronica", "contenedor": "TiendaElectronica", "m1": "calcular_costo_articulos", "m2": "calcular_descuento", "m3": "calcular_total_pagar"}, {"tema": "Deportes", "tienda": "SportLine", "objeto": "artículos deportivos", "unidad": "artículos", "archivo": "deportes.py", "proyecto": "appDeportes_NombreApellidos", "clase": "Deportes", "contenedor": "TiendaDeportes", "m1": "calcular_costo_articulos", "m2": "calcular_descuento", "m3": "calcular_total_pagar"}, {"tema": "Videojuegos", "tienda": "LevelUp Games", "objeto": "videojuegos", "unidad": "juegos", "archivo": "videojuegos.py", "proyecto": "appVideojuegos_NombreApellidos", "clase": "Videojuegos", "contenedor": "TiendaVideojuegos", "m1": "calcular_costo_juegos", "m2": "calcular_descuento", "m3": "calcular_costo_total"}];
+
+    class SeededRandom{
+      constructor(seed){ this.seed = seed; }
+      next(){ this.seed = (this.seed * 9301 + 49297) % 233280; return this.seed / 233280; }
+      choice(arr){ return arr[Math.floor(this.next() * arr.length)]; }
+    }
+
+    const CIUDADES = ["San José","Heredia","Alajuela","Cartago","Puntarenas","Limón","Guanacaste","Desamparados","Escazú","Curridabat","Belén"];
+    const PROMOS = ["Membresía VIP","Cupón EXAMEN-2025","Promo 2x1","Descuento por estudiante","Cliente frecuente","Black Friday","Liquidación"];
+    const TEMPORADAS = ["Temporada Navideña","Regreso a Clases","Cambio de Temporada","Semana de Descuentos","Festival de Ofertas"];
+
+    function buildRubrica(t){
+      const r = `Rubros para evaluar
+
+Rubro para Evaluar                                                                 Puntos  Pts Obtenidos
+----------------------------------------------------------------------------------------------------------
+Nombra el proyecto como {proyecto}                                                   1
+Dentro de {proyecto}, crea una carpeta y la nombra examen                            1
+Dentro de examen, crea los archivos: __init__.py y {archivo}                         2
+Crea una clase principal y la nombra {clase}                                         1
+Crea el constructor con: nombre cliente, cantidad, costo promedio, descuento         5
+Crea las funciones solicitadas (incluye calendar en el archivo)                      6
+Fórmulas (costo, descuento, total) implementadas correctamente                       3
+Menú de opciones (ingresar, calcular, salir)                                         3
+El menú se repite hasta salir                                                        1
+Guarda resultados en .txt usando modo "a" (append)                                   8
+Imprime resultados en consola                                                        3
+Solicita datos por input() en el main                                                5
+Programa se ejecuta correctamente                                                    2
+No presenta errores de sintaxis                                                      1
+----------------------------------------------------------------------------------------------------------
+Total                                                                                42
+`;
+      return r
+        .replaceAll("{proyecto}", t.proyecto)
+        .replaceAll("{archivo}", t.archivo)
+        .replaceAll("{clase}", t.clase);
+    }
+
+    function generarEnunciado(cedula, nombre, t, ciudad, promo, temporada){
+      const rubrica = buildRubrica(t);
+      return `REALIZAR
+EXAMEN III
+
+Estudiante: ${nombre}
+Identificación: ${cedula}
+
+Porcentaje: 30%
+Tiempo: 1 hora y 40 minutos
+
+ENUNCIADO
+La empresa ${t.tienda}, ubicada en ${ciudad}, desea automatizar el cálculo del costo total de una compra de ${t.objeto}.
+Durante ${temporada}, se aplica un descuento por: ${promo}.
+
+Se solicita desarrollar un programa en Python que calcule el costo total de una compra utilizando una clase.
+Los datos serán ingresados por el usuario e incluirán:
+• Nombre del cliente
+• Cantidad de ${t.unidad} adquiridos(as)
+• Costo promedio por unidad
+• Porcentaje de descuento aplicado
+
+───────────────────────────────────────────────────────────────────────────────
+INDICACIONES
+
+1. Inicie Visual Studio Code y cree un nuevo proyecto en Python.
+2. Nombre el proyecto como: ${t.proyecto}
+3. Dentro de ${t.proyecto}, cree una carpeta llamada examen
+4. Dentro de examen, cree los archivos: __init__.py y ${t.archivo}
+5. En ${t.archivo}, cree una clase llamada ${t.contenedor}
+
+6. Dentro de ${t.contenedor}, cree la clase principal llamada ${t.clase}:
+6.1 Constructor
+Cree el método constructor que reciba como parámetros:
+- nombre del cliente
+- cantidad
+- costo promedio por unidad
+- porcentaje de descuento
+
+6.2 Funciones obligatorias (dentro de ${t.clase}):
+• ${t.m1}(self): Calcula el costo total (cantidad * costo promedio)
+• ${t.m2}(self): Calcula el monto del descuento (costo * (porcentaje/100))
+• ${t.m3}(self): Calcula el total a pagar (costo - descuento)
+• guardar_resultado(self): Guarda los datos y resultados en un archivo de texto.
+  IMPORTANTE: Debe incluir el módulo calendar y guardar en el .txt el calendario del mes actual.
+• mostrar_resultado(self): Imprime los resultados en consola.
+
+7. Requisitos del main
+Usar un menú de opciones para elegir entre:
+1) Ingresar datos
+2) Calcular costo
+3) Salir
+
+• El menú se repite hasta que el usuario seleccione Salir
+• Guardar los datos y resultados en un archivo .txt usando el modo "a" (append)
+• Solicitar los datos por input() en el main
+• Imprimir resultados en la consola
+
+───────────────────────────────────────────────────────────────────────────────
+RÚBRICA DE EVALUACIÓN
+
+${rubrica}`;
+    }
+
+    function buscarExamen(){
+      const cedula = document.getElementById('cedula').value.trim();
+      const errorDiv = document.getElementById('error-mensaje');
+
+      if (!cedula){
+        errorDiv.innerHTML = '<div class="error">Por favor ingrese un número de identificación.</div>';
+        return;
+      }
+
+      const estudiante = ESTUDIANTES.find(e => e[0] === cedula);
+      if (!estudiante){
+        errorDiv.innerHTML = '<div class="error">El número de identificación no se encuentra registrado.</div>';
+        return;
+      }
+
+      document.body.setAttribute('data-student', cedula);
+
+      const digits = (cedula.match(/\d+/g) || ['0']).join('');
+      const seed = parseInt(digits, 10) || 12345;
+      const rnd = new SeededRandom(seed);
+
+      // Selección determinística de tema por cédula
+      const t = THEMES[seed % THEMES.length];
+
+      const ciudad = rnd.choice(CIUDADES);
+      const promo = rnd.choice(PROMOS);
+      const temporada = rnd.choice(TEMPORADAS);
+
+      const enunciado = generarEnunciado(cedula, estudiante[1], t, ciudad, promo, temporada);
+
+      document.getElementById('nombre-estudiante').textContent = estudiante[1];
+      document.getElementById('cedula-estudiante').textContent = cedula;
+      document.getElementById('contenido-examen').textContent = enunciado;
+
+      document.querySelector('.formulario-seccion').classList.remove('activo');
+      document.querySelector('.examen-seccion').classList.add('activo');
+    }
+
+    function volverAlInicio(){
+      document.getElementById('cedula').value = '';
+      document.getElementById('error-mensaje').innerHTML = '';
+      document.querySelector('.examen-seccion').classList.remove('activo');
+      document.querySelector('.formulario-seccion').classList.add('activo');
+      document.body.removeAttribute('data-student');
+    }
+
+    document.getElementById('cedula').addEventListener('keydown', function(e){
+      if (e.key === 'Enter') buscarExamen();
+    });
+
+    const style = document.createElement('style');
+    style.textContent = `
+      @keyframes slideIn {
+        from { transform: translateX(400px); opacity: 0; }
+        to   { transform: translateX(0); opacity: 1; }
+      }
+    `;
+    document.head.appendChild(style);
+  </script>
+</body>
+</html>
